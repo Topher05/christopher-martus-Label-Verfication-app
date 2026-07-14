@@ -37,9 +37,15 @@ Prerequisites:
 - Python 3.12
 - `uv` package manager, or an existing virtual environment with the project dependencies installed
 
+Command examples are shown for Windows PowerShell first and POSIX shells second.
+
 Install dependencies with `uv`:
 
 ```powershell
+uv sync
+```
+
+```bash
 uv sync
 ```
 
@@ -47,6 +53,10 @@ If `uv` is unavailable but dependencies are already installed in `.venv`, use th
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
+```
+
+```bash
+.venv/bin/python -m pytest
 ```
 
 ## Environment Variables
@@ -75,10 +85,18 @@ Start the backend and frontend:
 uv run uvicorn backend.app.main:app --reload
 ```
 
+```bash
+uv run uvicorn backend.app.main:app --reload
+```
+
 Fallback when using the existing virtual environment:
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload
+```
+
+```bash
+.venv/bin/python -m uvicorn backend.app.main:app --reload
 ```
 
 Local URLs:
@@ -415,11 +433,22 @@ ABV matches within ±0.1 percentage points (including proof values), and net con
 - The deployed host has `OPENAI_API_KEY` set.
 - Performance depends on image size, preprocessing, hosting cold starts, and vision API latency.
 
+## Tradeoffs
+
+- Images are resized and vision calls have strict time limits to protect the under-five-second target. Very small or degraded text can therefore require human review instead of a slower retry at higher resolution.
+- Fuzzy normalization makes ordinary formatting differences less likely to fail, while the legally significant government warning deliberately rejects even case or punctuation differences.
+- Stateless, in-memory processing reduces privacy and deployment complexity, but it provides no saved history or audit trail.
+- The free-tier deployment keeps hosting cost low, but cold starts and provider latency are less predictable than on an always-on paid service.
+
 ## Deployed performance measurement
 
 First run the complete functional checklist. It includes one unmeasured warm-up and 20 measured valid-label requests by default:
 
 ```powershell
+uv run python scripts/run_live_checklist.py https://ttb-label-verification-ozud.onrender.com
+```
+
+```bash
 uv run python scripts/run_live_checklist.py https://ttb-label-verification-ozud.onrender.com
 ```
 
@@ -429,17 +458,23 @@ For repeated latency experiments, skip the functional cases while retaining the 
 uv run python scripts/run_live_checklist.py https://ttb-label-verification-ozud.onrender.com --speed-only --speed-runs 20
 ```
 
+```bash
+uv run python scripts/run_live_checklist.py https://ttb-label-verification-ozud.onrender.com --speed-only --speed-runs 20
+```
+
 The command rejects fewer than 20 measured runs as insufficient for an official p95. It reports client and application p50/p95 timings, status codes, verdicts, malformed responses, timeout count, and per-run diagnostics for failures. Acceptance requires every measured client request below 5 seconds, a complete seven-field response, all verdicts `APPROVED`, and zero timeouts or non-200 responses.
 
 Deploy with `VISION_MODEL=gpt-5.4-nano-2026-03-17`, 768 px, JPEG quality 80, high detail, a 4.5-second provider timeout, and a 4.7-second absolute deadline. Run the complete checklist twice, then run two independent 20-request speed-only checks. Accept the deployment only when all functional checks pass and all 40 measured warm requests return complete `APPROVED` results below five seconds. Measure Render cold starts separately.
 
 After collecting Render's `output_tokens` telemetry for correct responses, set `VISION_MAX_OUTPUT_TOKENS` to the next 50-token boundary above 125% of the largest observed value, clamped to 300 through 500. Do not lower the cap before collecting this measurement.
 
-Record results after each production deployment. The table remains pending until real measurements are collected; no values should be fabricated.
+Record results after each production deployment. The result below was produced by the shipped speed-only command after a separate Render cold start; it covers one unmeasured warm-up followed by 20 measured requests.
 
-| URL | Run count | p50 | p95 | Date |
+| URL | Run count | Client p50 | Client p95 | Date |
 | --- | ---: | ---: | ---: | --- |
-| `https://ttb-label-verification-ozud.onrender.com` | 20 | Pending | Pending | Pending post-deployment measurement |
+| `https://ttb-label-verification-ozud.onrender.com` | 20 | 2,510 ms | 4,544 ms | July 14, 2026 |
+
+The same run reported application p50 of 2,353 ms, application p95 of 4,348 ms, and a maximum client latency of 4,642 ms. All 20 responses were HTTP 200 with complete `APPROVED` results, with no timeouts or malformed responses.
 
 ## Limitations
 
@@ -457,9 +492,17 @@ Run automated tests:
 uv run pytest
 ```
 
+```bash
+uv run pytest
+```
+
 The browser regression test uses Chromium. Install it once after syncing dependencies:
 
 ```powershell
+uv run playwright install chromium
+```
+
+```bash
 uv run playwright install chromium
 ```
 
@@ -469,9 +512,17 @@ Fallback:
 .\.venv\Scripts\python.exe -m pytest
 ```
 
+```bash
+.venv/bin/python -m pytest
+```
+
 Run the deployed smoke checklist:
 
 ```powershell
+uv run python scripts/run_live_checklist.py https://ttb-label-verification-ozud.onrender.com
+```
+
+```bash
 uv run python scripts/run_live_checklist.py https://ttb-label-verification-ozud.onrender.com
 ```
 
@@ -506,6 +557,10 @@ Fallback:
 .\.venv\Scripts\python.exe scripts\run_live_checklist.py https://ttb-label-verification-ozud.onrender.com
 ```
 
+```bash
+.venv/bin/python scripts/run_live_checklist.py https://ttb-label-verification-ozud.onrender.com
+```
+
 Manual live verification:
 
 - Open the deployed URL in a clean browser session.
@@ -524,9 +579,19 @@ git ls-files --error-unmatch .env
 git log --all --full-history --name-status -- .env .env.*
 ```
 
+```bash
+git status --short
+git ls-files --error-unmatch .env
+git log --all --full-history --name-status -- .env '.env.*'
+```
+
 Confirm `.env` files are ignored:
 
 ```powershell
+git check-ignore -v .env .env.example
+```
+
+```bash
 git check-ignore -v .env .env.example
 ```
 
@@ -536,16 +601,30 @@ Search current tracked files for likely secrets:
 git grep -n -I -E "OPENAI_API_KEY|sk-|api[_-]?key|apikey|secret|token|bearer" HEAD
 ```
 
+```bash
+git grep -n -I -E "OPENAI_API_KEY|sk-|api[_-]?key|apikey|secret|token|bearer" HEAD
+```
+
 Search current tracked files for high-confidence key material:
 
 ```powershell
 git grep -n -I -E "sk-[A-Za-z0-9_-]{20,}|[A-Za-z0-9_]*(SECRET|TOKEN|KEY)[A-Za-z0-9_]*\s*[:=]\s*['""]?[A-Za-z0-9_./+=-]{20,}" HEAD
 ```
 
+```bash
+git grep -n -I -E "sk-[A-Za-z0-9_-]{20,}|[A-Za-z0-9_]*(SECRET|TOKEN|KEY)[A-Za-z0-9_]*[[:space:]]*[:=][[:space:]]*['\"]?[A-Za-z0-9_./+=-]{20,}" HEAD
+```
+
 Search full Git history for high-confidence key material:
 
 ```powershell
 git rev-list --all | ForEach-Object { git grep -n -I -E "sk-[A-Za-z0-9_-]{20,}|[A-Za-z0-9_]*(SECRET|TOKEN|KEY)[A-Za-z0-9_]*\s*[:=]\s*['""]?[A-Za-z0-9_./+=-]{20,}" $_ }
+```
+
+```bash
+git rev-list --all | while IFS= read -r commit; do
+  git grep -n -I -E "sk-[A-Za-z0-9_-]{20,}|[A-Za-z0-9_]*(SECRET|TOKEN|KEY)[A-Za-z0-9_]*[[:space:]]*[:=][[:space:]]*['\"]?[A-Za-z0-9_./+=-]{20,}" "$commit"
+done
 ```
 
 Expected false positives include environment variable names such as `OPENAI_API_KEY`, local parameter names such as `api_key`, and placeholder test values such as `test-key`. Real secret values must not appear in source, tests, docs, configs, commit history, logs, or generated files.
