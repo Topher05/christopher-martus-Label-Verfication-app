@@ -4,7 +4,6 @@ Stateless proof-of-concept for checking alcohol label images against expected TT
 
 ## Live Demo
 
-- Public repository: https://github.com/Chris-Topher-M/christopher-martus-Label-Verification-app
 - Current reviewed branch: `master`
 - Deployed frontend/API base URL: https://ttb-label-verification-ozud.onrender.com
 - Deployed health URL: https://ttb-label-verification-ozud.onrender.com/health
